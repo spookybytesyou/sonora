@@ -471,7 +471,10 @@ impl Discord {
                 .filter(|_| duration > 0)
                 .map(|started_at| started_at.saturating_add(duration)),
             buttons: buttons(settings, session, provider.zip(track.provider_id())),
-            links: links(session, track),
+            links: match settings.discord_show_links() {
+                true => links(session, track),
+                false => Links::default(),
+            },
         }))
     }
 
@@ -1015,5 +1018,48 @@ mod tests {
             both.as_deref(),
             Some("New Order, Arthur Baker - Blue Monday")
         );
+    }
+
+    #[test]
+    fn activity_carries_links_only_when_present() {
+        let mut presence = Presence {
+            listening: None,
+            badge: None,
+            details: "Blue Monday".to_owned(),
+            state: Some("New Order".to_owned()),
+            image: Some("https://example.com/cover.jpg".to_owned()),
+            image_text: Some("Power, Corruption & Lies".to_owned()),
+            started_at: None,
+            ends_at: None,
+            buttons: None,
+            links: Links {
+                track: Some("https://music.youtube.com/watch?v=1".to_owned()),
+                artist: Some("https://music.youtube.com/channel/2".to_owned()),
+                album: Some("https://music.youtube.com/browse/3".to_owned()),
+            },
+        };
+
+        let with_links =
+            serde_json::to_value(activity(&Shown::On(Box::new(presence.clone())))).unwrap();
+        assert_eq!(
+            with_links.get("details_url").and_then(|v| v.as_str()),
+            Some("https://music.youtube.com/watch?v=1")
+        );
+        assert_eq!(
+            with_links.get("state_url").and_then(|v| v.as_str()),
+            Some("https://music.youtube.com/channel/2")
+        );
+        assert_eq!(
+            with_links
+                .pointer("/assets/large_url")
+                .and_then(|v| v.as_str()),
+            Some("https://music.youtube.com/browse/3")
+        );
+
+        presence.links = Links::default();
+        let without_links = serde_json::to_value(activity(&Shown::On(Box::new(presence)))).unwrap();
+        assert!(without_links.get("details_url").is_none());
+        assert!(without_links.get("state_url").is_none());
+        assert!(without_links.pointer("/assets/large_url").is_none());
     }
 }

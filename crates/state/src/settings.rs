@@ -758,6 +758,8 @@ struct Discord {
     without_details: bool,
     /// Whether the Discord status names the album on the line under the artist.
     show_album: bool,
+    /// Whether clicking the song, artist or cover on the Discord status opens it on its service.
+    show_links: bool,
     hide_on_connect: bool,
     sonora_button: bool,
     provider_button: bool,
@@ -1137,6 +1139,7 @@ impl Default for Discord {
             badge: DiscordBadge::Off,
             without_details: false,
             show_album: true,
+            show_links: true,
             hide_on_connect: false,
             sonora_button: true,
             provider_button: true,
@@ -1681,6 +1684,11 @@ impl AppSettings {
     /// Whether the Discord status names the album on the line under the artist.
     pub fn discord_show_album(&self) -> bool {
         self.values.discord.show_album
+    }
+
+    /// Whether clicking the song, artist or cover on the Discord status opens it on its service.
+    pub fn discord_show_links(&self) -> bool {
+        self.values.discord.show_links
     }
 
     /// Whether the Discord status carries a button that opens the Sonora project page.
@@ -2480,6 +2488,11 @@ impl AppSettings {
 
     pub fn set_discord_show_album(&mut self, enabled: bool, cx: &mut Context<Self>) {
         self.values.discord.show_album = enabled;
+        self.schedule_save(cx);
+    }
+
+    pub fn set_discord_show_links(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.values.discord.show_links = enabled;
         self.schedule_save(cx);
     }
 
@@ -4545,5 +4558,18 @@ mod tests {
         assert_eq!(read("0"), 0);
         assert_eq!(frame_interval(0), None);
         assert_eq!(frame_interval(5), Some(Duration::from_secs(1) / 15));
+    }
+
+    #[test]
+    fn discord_show_links_defaults_on_and_loads_off() {
+        let values: Values = serde_json::from_str("{}").unwrap();
+        assert!(values.discord.show_links);
+
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("settings.toml");
+        fs::write(&path, "[discord]\nshow_links = false\n").unwrap();
+        let store = StateStore::new(Database::at(root.path().join("state.sqlite")));
+        let settings = AppSettings::load_from(path, store);
+        assert!(!settings.discord_show_links());
     }
 }

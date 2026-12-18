@@ -1336,6 +1336,8 @@ impl SettingsView {
                     "settings-discord-anonymous-detail",
                     "settings-discord-show-album",
                     "settings-discord-show-album-detail",
+                    "settings-discord-show-links",
+                    "settings-discord-show-links-detail",
                     "settings-discord-upload-covers",
                     "settings-discord-upload-covers-detail",
                     "settings-artwork-for-local-files",
